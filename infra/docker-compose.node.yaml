@@ -2,7 +2,7 @@ include:
   - docker-compose.common.yaml
 services:
   init-node:
-    image: ghcr.io/intersectmbo/mithril-client:2617.0-2478748
+    image: ghcr.io/intersectmbo/mithril-client:2652.0-preview-bfea0f4
     entrypoint: /app/bin/entrypoint.sh
     user: "${UID}:${GID}"
     environment:
@@ -13,7 +13,7 @@ services:
     - node-db:/data
 
   cardano-node:
-    image: ghcr.io/intersectmbo/cardano-node:11.0.1
+    image: ghcr.io/intersectmbo/cardano-node:12.0.1
     user: "${UID}:${GID}"
     environment:
       NETWORK: preview
