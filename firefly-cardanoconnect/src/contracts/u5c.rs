@@ -1,7 +1,7 @@
 use crate::streams::BlockInfo;
 use anyhow::Result;
 use pallas_crypto::hash::Hasher;
-use pallas_primitives::dijkstra;
+use pallas_primitives::{babbage, conway, dijkstra};
 use pallas_traverse::ComputeHash as _;
 use utxorpc_spec::utxorpc::v1alpha::cardano;
 
@@ -68,8 +68,12 @@ fn convert_plutus_data(data: dijkstra::PlutusData) -> cardano::PlutusData {
                     let value: i128 = i.into();
                     cardano::big_int::BigInt::Int(value as i64)
                 }
-                dijkstra::BigInt::BigUInt(i) => cardano::big_int::BigInt::BigUInt(i.to_vec().into()),
-                dijkstra::BigInt::BigNInt(i) => cardano::big_int::BigInt::BigNInt(i.to_vec().into()),
+                dijkstra::BigInt::BigUInt(i) => {
+                    cardano::big_int::BigInt::BigUInt(i.to_vec().into())
+                }
+                dijkstra::BigInt::BigNInt(i) => {
+                    cardano::big_int::BigInt::BigNInt(i.to_vec().into())
+                }
             };
             cardano::plutus_data::PlutusData::BigInt(cardano::BigInt {
                 big_int: Some(inner),
@@ -91,11 +95,44 @@ fn convert_plutus_data(data: dijkstra::PlutusData) -> cardano::PlutusData {
     }
 }
 
-fn convert_native_script(script: &dijkstra::NativeScript) -> cardano::NativeScript {
+fn convert_native_conway_script(script: &conway::NativeScript) -> cardano::NativeScript {
+    fn convert_native_script_list(scripts: &[conway::NativeScript]) -> cardano::NativeScriptList {
+        let mut new_list = cardano::NativeScriptList::default();
+        for script in scripts {
+            new_list.items.push(convert_native_conway_script(script));
+        }
+        new_list
+    }
+    use cardano::native_script::NativeScript as InnerNativeScript;
+    let inner = match script {
+        conway::NativeScript::ScriptPubkey(hash) => {
+            InnerNativeScript::ScriptPubkey(hash.to_vec().into())
+        }
+        conway::NativeScript::ScriptAll(scripts) => {
+            InnerNativeScript::ScriptAll(convert_native_script_list(scripts))
+        }
+        conway::NativeScript::ScriptAny(scripts) => {
+            InnerNativeScript::ScriptAny(convert_native_script_list(scripts))
+        }
+        conway::NativeScript::ScriptNOfK(k, scripts) => {
+            InnerNativeScript::ScriptNOfK(cardano::ScriptNOfK {
+                k: u32::try_from(*k).unwrap_or_default(),
+                scripts: scripts.iter().map(convert_native_conway_script).collect(),
+            })
+        }
+        conway::NativeScript::InvalidBefore(t) => InnerNativeScript::InvalidBefore(*t),
+        conway::NativeScript::InvalidHereafter(t) => InnerNativeScript::InvalidHereafter(*t),
+    };
+    cardano::NativeScript {
+        native_script: Some(inner),
+    }
+}
+
+fn convert_native_dijkstra_script(script: &dijkstra::NativeScript) -> cardano::NativeScript {
     fn convert_native_script_list(scripts: &[dijkstra::NativeScript]) -> cardano::NativeScriptList {
         let mut new_list = cardano::NativeScriptList::default();
         for script in scripts {
-            new_list.items.push(convert_native_script(script));
+            new_list.items.push(convert_native_dijkstra_script(script));
         }
         new_list
     }
@@ -113,7 +150,7 @@ fn convert_native_script(script: &dijkstra::NativeScript) -> cardano::NativeScri
         dijkstra::NativeScript::ScriptNOfK(k, scripts) => {
             InnerNativeScript::ScriptNOfK(cardano::ScriptNOfK {
                 k: u32::try_from(*k).unwrap_or_default(),
-                scripts: scripts.iter().map(convert_native_script).collect(),
+                scripts: scripts.iter().map(convert_native_dijkstra_script).collect(),
             })
         }
         dijkstra::NativeScript::InvalidBefore(t) => InnerNativeScript::InvalidBefore(*t),
@@ -122,6 +159,43 @@ fn convert_native_script(script: &dijkstra::NativeScript) -> cardano::NativeScri
     };
     cardano::NativeScript {
         native_script: Some(inner),
+    }
+}
+
+fn convert_conway_script(script: &conway::ScriptRef) -> cardano::script::Script {
+    match script {
+        conway::ScriptRef::NativeScript(script) => {
+            cardano::script::Script::Native(convert_native_conway_script(script))
+        }
+        conway::ScriptRef::PlutusV1Script(script) => {
+            cardano::script::Script::PlutusV1(script.0.to_vec().into())
+        }
+        conway::ScriptRef::PlutusV2Script(script) => {
+            cardano::script::Script::PlutusV2(script.0.to_vec().into())
+        }
+        conway::ScriptRef::PlutusV3Script(script) => {
+            cardano::script::Script::PlutusV3(script.0.to_vec().into())
+        }
+    }
+}
+
+fn convert_dijkstra_script(script: &dijkstra::ScriptRef) -> cardano::script::Script {
+    match script {
+        dijkstra::ScriptRef::NativeScript(script) => {
+            cardano::script::Script::Native(convert_native_dijkstra_script(script))
+        }
+        dijkstra::ScriptRef::PlutusV1Script(script) => {
+            cardano::script::Script::PlutusV1(script.0.to_vec().into())
+        }
+        dijkstra::ScriptRef::PlutusV2Script(script) => {
+            cardano::script::Script::PlutusV2(script.0.to_vec().into())
+        }
+        dijkstra::ScriptRef::PlutusV3Script(script) => {
+            cardano::script::Script::PlutusV3(script.0.to_vec().into())
+        }
+        dijkstra::ScriptRef::PlutusV4Script(script) => {
+            cardano::script::Script::PlutusV4(script.0.to_vec().into())
+        }
     }
 }
 
@@ -134,11 +208,19 @@ fn convert_txi(real_input: &dijkstra::TransactionInput) -> cardano::TxInput {
     }
 }
 
-fn convert_txo(real_output: &dijkstra::TransactionOutput) -> cardano::TxOutput {
+type TransactionOutput<'b, S> = babbage::GenTransactionOutput<
+    'b,
+    babbage::GenPostAlonzoTransactionOutput<'b, dijkstra::Value, S>,
+>;
+
+fn convert_txo<S, F>(real_output: &TransactionOutput<S>, map_script: F) -> cardano::TxOutput
+where
+    F: Fn(&S) -> cardano::script::Script,
+{
     use pallas_primitives::{alonzo, dijkstra};
     let mut output = cardano::TxOutput::default();
     match real_output {
-        dijkstra::TransactionOutput::Legacy(txo) => {
+        TransactionOutput::Legacy(txo) => {
             output.address = txo.address.to_vec().into();
             if let Some(hash) = txo.datum_hash {
                 output.datum = Some(cardano::Datum {
@@ -171,7 +253,7 @@ fn convert_txo(real_output: &dijkstra::TransactionOutput) -> cardano::TxOutput {
                 }
             }
         }
-        dijkstra::TransactionOutput::PostAlonzo(txo) => {
+        TransactionOutput::PostAlonzo(txo) => {
             output.address = txo.address.to_vec().into();
             if let Some(datum_option) = txo.datum_option.as_deref() {
                 let mut datum = cardano::Datum::default();
@@ -213,23 +295,7 @@ fn convert_txo(real_output: &dijkstra::TransactionOutput) -> cardano::TxOutput {
                 }
             }
             if let Some(script) = txo.script_ref.as_deref() {
-                let inner = match script {
-                    dijkstra::ScriptRef::NativeScript(script) => {
-                        cardano::script::Script::Native(convert_native_script(script))
-                    }
-                    dijkstra::ScriptRef::PlutusV1Script(script) => {
-                        cardano::script::Script::PlutusV1(script.0.to_vec().into())
-                    }
-                    dijkstra::ScriptRef::PlutusV2Script(script) => {
-                        cardano::script::Script::PlutusV2(script.0.to_vec().into())
-                    }
-                    dijkstra::ScriptRef::PlutusV3Script(script) => {
-                        cardano::script::Script::PlutusV3(script.0.to_vec().into())
-                    }
-                    dijkstra::ScriptRef::PlutusV4Script(script) => {
-                        cardano::script::Script::PlutusV4(script.0.to_vec().into())
-                    }
-                };
+                let inner = map_script(script);
                 output.script = Some(cardano::Script {
                     script: Some(inner),
                 });
@@ -238,17 +304,29 @@ fn convert_txo(real_output: &dijkstra::TransactionOutput) -> cardano::TxOutput {
     }
     output
 }
+
 fn convert_tx(bytes: &[u8]) -> cardano::Tx {
     let mut tx = cardano::Tx {
         hash: hash_tx(bytes).into(),
         ..cardano::Tx::default()
     };
-    let real_tx: dijkstra::Tx = minicbor::decode(bytes).unwrap();
-    for real_input in &real_tx.transaction_body.inputs {
-        tx.inputs.push(convert_txi(real_input));
-    }
-    for real_output in real_tx.transaction_body.outputs.iter() {
-        tx.outputs.push(convert_txo(real_output));
+    if let Ok(real_tx) = minicbor::decode::<dijkstra::Tx>(bytes) {
+        for real_input in &real_tx.transaction_body.inputs {
+            tx.inputs.push(convert_txi(real_input));
+        }
+        for real_output in real_tx.transaction_body.outputs.iter() {
+            tx.outputs
+                .push(convert_txo(real_output, convert_dijkstra_script));
+        }
+    } else {
+        let real_tx: conway::Tx = minicbor::decode(bytes).unwrap();
+        for real_input in &real_tx.transaction_body.inputs {
+            tx.inputs.push(convert_txi(real_input));
+        }
+        for real_output in &real_tx.transaction_body.outputs {
+            tx.outputs
+                .push(convert_txo(real_output, convert_conway_script));
+        }
     }
     tx
 }

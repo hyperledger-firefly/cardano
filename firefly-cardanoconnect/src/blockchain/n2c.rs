@@ -11,12 +11,11 @@ use pallas_network::{
     facades::NodeClient,
     miniprotocols::localtxsubmission::{EraTx, Response},
 };
-use pallas_primitives::dijkstra::Tx;
 use pallas_traverse::wellknown::GenesisValues;
 use tokio::time;
 use tracing::warn;
 
-use crate::utils::LazyInit;
+use crate::utils::{LazyInit, NewTx};
 
 mod chainsync;
 mod ledger;
@@ -52,9 +51,12 @@ impl NodeToClient {
         }
     }
 
-    pub async fn submit(&mut self, transaction: Tx<'_>, era: u16) -> Result<String> {
+    pub async fn submit(&mut self, transaction: NewTx<'_>, era: u16) -> Result<String> {
         let txid = {
-            let txid_bytes = Hasher::<256>::hash_cbor(&transaction.transaction_body);
+            let txid_bytes = match &transaction {
+                NewTx::Conway(tx) => Hasher::<256>::hash_cbor(&tx.transaction_body),
+                NewTx::Dijkstra(tx) => Hasher::<256>::hash_cbor(&tx.transaction_body),
+            };
             hex::encode(txid_bytes)
         };
         let era_tx = {

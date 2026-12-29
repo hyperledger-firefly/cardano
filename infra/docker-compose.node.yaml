@@ -40,6 +40,7 @@ services:
     command: ./firefly-cardanoconnect --config-file ./config.yaml
     environment:
       - FIREFLY_CONNECTOR_BLOCKCHAIN_SOCKET=/ipc/node.socket
+      - FIREFLY_CONNECTOR_BLOCKCHAIN_ERA=7
     ports:
       - 5018:5018
     volumes:

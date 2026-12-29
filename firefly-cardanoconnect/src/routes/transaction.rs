@@ -1,11 +1,10 @@
 use anyhow::Context;
 use axum::{Json, extract::State};
 use firefly_server::apitypes::{ApiResult, Context as _};
-use pallas_primitives::dijkstra::Tx;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::AppState;
+use crate::{AppState, utils::NewTx};
 
 #[derive(Deserialize, JsonSchema)]
 pub struct SubmitTransactionRequest {
@@ -28,7 +27,7 @@ pub async fn submit_transaction(
     Json(req): Json<SubmitTransactionRequest>,
 ) -> ApiResult<Json<SubmitTransactionResponse>> {
     let transaction_bytes = hex::decode(&req.transaction)?;
-    let mut transaction: Tx = minicbor::decode(&transaction_bytes)?;
+    let mut transaction = NewTx::decode_for_era(&transaction_bytes, blockchain.era)?;
     signer
         .sign(req.address, &mut transaction)
         .await

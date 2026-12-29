@@ -3,6 +3,7 @@ use std::{path::PathBuf, sync::Arc};
 use crate::{
     config::{CardanoConnectConfig, Secret},
     streams::{BlockInfo, BlockReference},
+    utils::NewTx,
 };
 use anyhow::{Result, bail};
 use async_trait::async_trait;
@@ -13,7 +14,6 @@ use balius_runtime::ledgers::{
 use blockfrost::Blockfrost;
 use mocks::MockChain;
 use n2c::NodeToClient;
-use pallas_primitives::dijkstra::Tx;
 use pallas_traverse::wellknown::GenesisValues;
 use serde::Deserialize;
 use tokio::sync::{Mutex, RwLock};
@@ -82,7 +82,7 @@ enum ClientImpl {
 pub struct BlockchainClient {
     client: ClientImpl,
     genesis_hash: String,
-    era: u16,
+    pub era: u16,
 }
 
 impl BlockchainClient {
@@ -146,7 +146,7 @@ impl BlockchainClient {
         }
     }
 
-    pub async fn submit(&self, transaction: Tx<'_>) -> Result<String> {
+    pub async fn submit(&self, transaction: NewTx<'_>) -> Result<String> {
         match &self.client {
             ClientImpl::Blockfrost(bf) => bf.submit(transaction).await,
             ClientImpl::Mock(_) => bail!("mock transaction submission not implemented"),

@@ -111,7 +111,7 @@ impl NodeToClientChainSync {
                 let slot = x.header_body.slot;
                 (height, slot)
             }
-            _ => unimplemented!("unrecognized block")
+            _ => unimplemented!("unrecognized block"),
         };
 
         let block_hash = hex::encode(block.hash());
