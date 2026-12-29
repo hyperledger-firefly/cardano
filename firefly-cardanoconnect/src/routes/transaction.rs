@@ -1,7 +1,7 @@
 use anyhow::Context;
 use axum::{Json, extract::State};
 use firefly_server::apitypes::{ApiResult, Context as _};
-use pallas_primitives::conway::Tx;
+use pallas_primitives::dijkstra::Tx;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 

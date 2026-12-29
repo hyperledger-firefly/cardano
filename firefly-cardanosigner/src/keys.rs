@@ -6,7 +6,7 @@ use pallas_crypto::{
     hash::Hasher,
     key::ed25519::{SecretKey, SecretKeyExtended},
 };
-use pallas_primitives::conway::PlutusData::BoundedBytes;
+use pallas_primitives::dijkstra::PlutusData::BoundedBytes;
 use serde::Deserialize;
 use tracing::{debug, warn};
 

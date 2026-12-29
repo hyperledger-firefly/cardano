@@ -2,7 +2,7 @@ use anyhow::Context;
 use axum::{Json, extract::State};
 use firefly_server::apitypes::{ApiError, ApiResult};
 use pallas_crypto::{hash::Hasher, key::ed25519::PublicKey};
-use pallas_primitives::conway::{Tx, VKeyWitness, WitnessSet};
+use pallas_primitives::dijkstra::{Tx, VKeyWitness, WitnessSet};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -55,6 +55,7 @@ pub async fn sign_transaction(
         redeemer: None,
         plutus_v2_script: None,
         plutus_v3_script: None,
+        plutus_v4_script: None,
     };
 
     let serialized_witness_set = {

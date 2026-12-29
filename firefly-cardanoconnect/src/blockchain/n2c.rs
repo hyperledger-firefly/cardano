@@ -11,7 +11,7 @@ use pallas_network::{
     facades::NodeClient,
     miniprotocols::localtxsubmission::{EraTx, Response},
 };
-use pallas_primitives::conway::Tx;
+use pallas_primitives::dijkstra::Tx;
 use pallas_traverse::wellknown::GenesisValues;
 use tokio::time;
 use tracing::warn;

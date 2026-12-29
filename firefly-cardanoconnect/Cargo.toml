@@ -24,9 +24,9 @@ pallas-addresses = "1"
 pallas-codec = "1"
 pallas-crypto = "1"
 pallas-primitives = "1"
-pallas-network = "1"
+pallas-network = { version = "1", features = ["dijkstra"] }
 pallas-traverse = "1"
-pallas-utxorpc = { version = "1", features = ["unstable"] }
+pallas-utxorpc = { version = "1", features = ["dijkstra"] }
 firefly-server = { path = "../firefly-server" }
 hex = "0.4"
 minicbor = "0.26"

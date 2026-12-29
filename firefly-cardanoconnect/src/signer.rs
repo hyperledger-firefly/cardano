@@ -5,7 +5,7 @@ use firefly_server::{
     http::HttpClient,
 };
 use minicbor::{Encode, Encoder};
-use pallas_primitives::conway::{Tx, WitnessSet};
+use pallas_primitives::dijkstra::{Tx, WitnessSet};
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
 

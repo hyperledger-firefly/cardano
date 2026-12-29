@@ -13,7 +13,7 @@ use balius_runtime::ledgers::{
 use blockfrost::Blockfrost;
 use mocks::MockChain;
 use n2c::NodeToClient;
-use pallas_primitives::conway::Tx;
+use pallas_primitives::dijkstra::Tx;
 use pallas_traverse::wellknown::GenesisValues;
 use serde::Deserialize;
 use tokio::sync::{Mutex, RwLock};
