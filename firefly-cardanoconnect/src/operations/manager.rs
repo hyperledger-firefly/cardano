@@ -2,13 +2,12 @@ use std::sync::Arc;
 
 use anyhow::Context;
 use firefly_server::apitypes::{ApiError, ApiResult};
-use pallas_primitives::dijkstra::Tx;
 use serde_json::Value;
 use tokio::sync::watch;
 
 use crate::{
     blockchain::BlockchainClient, contracts::ContractManager, persistence::Persistence,
-    signer::CardanoSigner,
+    signer::CardanoSigner, utils::NewTx,
 };
 
 use super::{Operation, OperationId, OperationStatus, OperationUpdateId};
@@ -115,7 +114,7 @@ impl OperationsManager {
     }
 
     async fn submit_transaction(&self, address: &str, tx: &[u8]) -> ApiResult<String> {
-        let mut transaction: Tx = minicbor::decode(tx)?;
+        let mut transaction = NewTx::decode_for_era(tx, self.blockchain.era)?;
         self.signer
             .sign(address.to_string(), &mut transaction)
             .await?;

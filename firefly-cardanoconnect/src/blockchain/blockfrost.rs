@@ -2,7 +2,8 @@ use anyhow::Result;
 use chainsync::BlockfrostChainSync;
 use client::BlockfrostClient;
 use ledger::BlockfrostLedger;
-use pallas_primitives::dijkstra::Tx;
+
+use crate::utils::NewTx;
 
 mod chainsync;
 mod client;
@@ -21,7 +22,7 @@ impl Blockfrost {
         }
     }
 
-    pub async fn submit(&self, transaction: Tx<'_>) -> Result<String> {
+    pub async fn submit(&self, transaction: NewTx<'_>) -> Result<String> {
         let transaction_data = {
             let mut bytes = vec![];
             minicbor::encode(transaction, &mut bytes).expect("infallible");

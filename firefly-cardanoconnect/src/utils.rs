@@ -1,6 +1,8 @@
 use std::{fmt::Debug, future::Future};
 
+use anyhow::bail;
 use futures::future::{BoxFuture, FutureExt as _};
+use pallas_primitives::{conway, dijkstra};
 use tokio::sync::Mutex;
 
 #[macro_export]
@@ -63,5 +65,36 @@ impl<T> LazyInit<T> {
     }
     pub fn try_get(&mut self) -> Option<&mut T> {
         self.value.as_mut()
+    }
+}
+
+#[allow(clippy::large_enum_variant)]
+pub enum NewTx<'b> {
+    Conway(conway::Tx<'b>),
+    Dijkstra(dijkstra::Tx<'b>),
+}
+
+impl<'b> NewTx<'b> {
+    pub fn decode_for_era(bytes: &'b [u8], era: u16) -> anyhow::Result<Self> {
+        if era == 6 {
+            Ok(Self::Conway(minicbor::decode(bytes)?))
+        } else if era == 7 {
+            Ok(Self::Dijkstra(minicbor::decode(bytes)?))
+        } else {
+            bail!("unsupported era {era}");
+        }
+    }
+}
+
+impl<'b> minicbor::Encode<()> for NewTx<'b> {
+    fn encode<W: minicbor::encode::Write>(
+        &self,
+        e: &mut minicbor::Encoder<W>,
+        ctx: &mut (),
+    ) -> Result<(), minicbor::encode::Error<W::Error>> {
+        match self {
+            Self::Conway(tx) => tx.encode(e, ctx),
+            Self::Dijkstra(tx) => tx.encode(e, ctx),
+        }
     }
 }

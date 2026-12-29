@@ -1293,7 +1293,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
- "uuid",
  "wat",
  "wit-component 0.264.0",
 ]
