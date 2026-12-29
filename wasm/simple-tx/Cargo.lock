@@ -25,8 +25,8 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "balius-core"
-version = "0.5.2"
-source = "git+https://github.com/txpipe/balius?rev=84b3cf7#84b3cf72fbb8056bc88373a4de589e7aa95cdbcd"
+version = "0.5.5"
+source = "git+https://github.com/txpipe/balius?rev=f924630#f92463098ad2827d099957827fb2a4ff07df612c"
 dependencies = [
  "bytes",
  "prost",
@@ -36,8 +36,8 @@ dependencies = [
 
 [[package]]
 name = "balius-macros"
-version = "0.5.2"
-source = "git+https://github.com/txpipe/balius?rev=84b3cf7#84b3cf72fbb8056bc88373a4de589e7aa95cdbcd"
+version = "0.5.5"
+source = "git+https://github.com/txpipe/balius?rev=f924630#f92463098ad2827d099957827fb2a4ff07df612c"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -45,8 +45,8 @@ dependencies = [
 
 [[package]]
 name = "balius-sdk"
-version = "0.5.2"
-source = "git+https://github.com/txpipe/balius?rev=84b3cf7#84b3cf72fbb8056bc88373a4de589e7aa95cdbcd"
+version = "0.5.5"
+source = "git+https://github.com/txpipe/balius?rev=f924630#f92463098ad2827d099957827fb2a4ff07df612c"
 dependencies = [
  "balius-core",
  "balius-macros",

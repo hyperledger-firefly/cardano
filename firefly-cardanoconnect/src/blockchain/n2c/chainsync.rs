@@ -106,6 +106,12 @@ impl NodeToClientChainSync {
                     .relative_slot_to_absolute(x.consensus_data.0.epoch, x.consensus_data.0.slot);
                 (height, slot)
             }
+            MultiEraHeader::Dijkstra(x) => {
+                let height = Some(x.header_body.block_number);
+                let slot = x.header_body.slot;
+                (height, slot)
+            }
+            _ => unimplemented!("unrecognized block")
         };
 
         let block_hash = hex::encode(block.hash());
