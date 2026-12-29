@@ -5,4 +5,4 @@ api:
 connector:
   signerUrl: "http://127.0.0.1:8555"
   blockchain:
-    era: 6 # conway
+    era: 7 # dijkstra

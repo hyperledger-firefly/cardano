@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use anyhow::Context;
 use firefly_server::apitypes::{ApiError, ApiResult};
-use pallas_primitives::conway::Tx;
+use pallas_primitives::dijkstra::Tx;
 use serde_json::Value;
 use tokio::sync::watch;
 

@@ -2,7 +2,7 @@ use anyhow::Result;
 use chainsync::BlockfrostChainSync;
 use client::BlockfrostClient;
 use ledger::BlockfrostLedger;
-use pallas_primitives::conway::Tx;
+use pallas_primitives::dijkstra::Tx;
 
 mod chainsync;
 mod client;
