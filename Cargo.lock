@@ -344,8 +344,8 @@ dependencies = [
 
 [[package]]
 name = "balius-core"
-version = "0.5.2"
-source = "git+https://github.com/txpipe/balius?rev=84b3cf7#84b3cf72fbb8056bc88373a4de589e7aa95cdbcd"
+version = "0.5.5"
+source = "git+https://github.com/txpipe/balius?rev=f924630#f92463098ad2827d099957827fb2a4ff07df612c"
 dependencies = [
  "bytes",
  "prost",
@@ -355,8 +355,8 @@ dependencies = [
 
 [[package]]
 name = "balius-macros"
-version = "0.5.2"
-source = "git+https://github.com/txpipe/balius?rev=84b3cf7#84b3cf72fbb8056bc88373a4de589e7aa95cdbcd"
+version = "0.5.5"
+source = "git+https://github.com/txpipe/balius?rev=f924630#f92463098ad2827d099957827fb2a4ff07df612c"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -364,8 +364,8 @@ dependencies = [
 
 [[package]]
 name = "balius-runtime"
-version = "0.5.2"
-source = "git+https://github.com/txpipe/balius?rev=84b3cf7#84b3cf72fbb8056bc88373a4de589e7aa95cdbcd"
+version = "0.5.5"
+source = "git+https://github.com/txpipe/balius?rev=f924630#f92463098ad2827d099957827fb2a4ff07df612c"
 dependencies = [
  "async-trait",
  "balius-core",
@@ -396,8 +396,8 @@ dependencies = [
 
 [[package]]
 name = "balius-sdk"
-version = "0.5.2"
-source = "git+https://github.com/txpipe/balius?rev=84b3cf7#84b3cf72fbb8056bc88373a4de589e7aa95cdbcd"
+version = "0.5.5"
+source = "git+https://github.com/txpipe/balius?rev=f924630#f92463098ad2827d099957827fb2a4ff07df612c"
 dependencies = [
  "balius-core",
  "balius-macros",
@@ -1369,7 +1369,7 @@ dependencies = [
  "tokio-rusqlite",
  "tracing",
  "ulid",
- "utxorpc-spec 0.18.1",
+ "utxorpc-spec 0.20.0-dev.1",
 ]
 
 [[package]]
@@ -2786,6 +2786,7 @@ dependencies = [
  "pallas-validate",
  "prost-types",
  "utxorpc-spec 0.19.2",
+ "utxorpc-spec 0.20.0-dev.1",
 ]
 
 [[package]]
@@ -4897,22 +4898,21 @@ dependencies = [
 
 [[package]]
 name = "utxorpc"
-version = "0.13.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a7693fb6cd3db60ea90f87a4445d0fc572dd8bbdb541fc68a32337c0a275e44"
+version = "0.14.0"
+source = "git+https://github.com/SupernaviX/utxorpc-rust-sdk.git?rev=8891df3#8891df34751690ca5dad5d7c835bfd78435075ce"
 dependencies = [
  "bytes",
  "thiserror 2.0.27",
  "tokio",
  "tonic",
- "utxorpc-spec 0.18.1",
+ "utxorpc-spec 0.20.0-dev.1",
 ]
 
 [[package]]
 name = "utxorpc-spec"
-version = "0.18.1"
+version = "0.19.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e59de89d0dfd8e594377b53a8f67a10de01bb63b15b169248760188fa06fb92a"
+checksum = "aa35373e6fbf0ea73651328aecd1641f92684de54bd908e3aa9855866b1c9875"
 dependencies = [
  "bytes",
  "futures-core",
@@ -4926,9 +4926,9 @@ dependencies = [
 
 [[package]]
 name = "utxorpc-spec"
-version = "0.19.2"
+version = "0.20.0-dev.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa35373e6fbf0ea73651328aecd1641f92684de54bd908e3aa9855866b1c9875"
+checksum = "a952a9b5dae5fe98889a406fb9bfac2a4fdafc48ac52c5fc0e78628a368e4470"
 dependencies = [
  "bytes",
  "futures-core",
