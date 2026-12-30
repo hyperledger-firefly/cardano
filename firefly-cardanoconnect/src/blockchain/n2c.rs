@@ -56,7 +56,8 @@ impl NodeToClient {
         let client = self.get_client().await?;
         let query = client.statequery();
         query.acquire(None).await?;
-        let era = query.query(GetCurrentEra)
+        let era = query
+            .query(GetCurrentEra)
             .await
             .context("could not query current era");
         query.send_release().await?;

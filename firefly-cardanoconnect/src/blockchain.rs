@@ -69,6 +69,28 @@ impl BlockchainConfig {
             Network::Mainnet => GenesisValues::mainnet(),
         }
     }
+    fn blockfrost_base_url(&self) -> &str {
+        if let Some(blockfrost_url) = &self.blockfrost_base_url {
+            return blockfrost_url;
+        }
+        if let Some(key) = &self.blockfrost_key {
+            // blockfrost keys start with a network, demeter keys do not
+            if key.0.starts_with("preprod") {
+                return ::blockfrost::CARDANO_PREPROD_URL;
+            }
+            if key.0.starts_with("preview") {
+                return ::blockfrost::CARDANO_PREVIEW_URL;
+            }
+            if key.0.starts_with("mainnet") {
+                return ::blockfrost::CARDANO_MAINNET_URL;
+            }
+        }
+        match self.network.unwrap_or(Network::Mainnet) {
+            Network::PreProd => "https://cardano-preprod.blockfrost-m1.dmtr.host",
+            Network::Preview => "https://cardano-preview.blockfrost-m1.dmtr.host",
+            Network::Mainnet => "https://cardano-mainnet.blockfrost-m1.dmtr.host",
+        }
+    }
 }
 
 #[allow(clippy::large_enum_variant)]
@@ -99,7 +121,7 @@ impl BlockchainClient {
                 .unwrap_or_default();
             let client = Blockfrost::new(
                 &key,
-                &blockchain.blockfrost_base_url,
+                blockchain.blockfrost_base_url(),
                 blockchain.genesis_hash(),
             );
             ClientImpl::Blockfrost(client)

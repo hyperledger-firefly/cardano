@@ -15,7 +15,7 @@ pub struct Blockfrost {
 }
 
 impl Blockfrost {
-    pub fn new(key: &str, base_url: &Option<String>, genesis_hash: &str) -> Self {
+    pub fn new(key: &str, base_url: &str, genesis_hash: &str) -> Self {
         Self {
             client: BlockfrostClient::new(key, base_url),
             genesis_hash: genesis_hash.to_string(),
