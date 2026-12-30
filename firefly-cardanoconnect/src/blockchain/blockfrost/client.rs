@@ -2,8 +2,9 @@ use anyhow::Result;
 pub use blockfrost::Pagination;
 use blockfrost::{BlockFrostSettings, BlockfrostAPI, BlockfrostError, BlockfrostResult};
 use blockfrost_openapi::models::{
-    address_utxo_content_inner::AddressUtxoContentInner, block_content::BlockContent,
-    epoch_param_content::EpochParamContent, tx_content_cbor::TxContentCbor,
+    NetworkErasInner, address_utxo_content_inner::AddressUtxoContentInner,
+    block_content::BlockContent, epoch_param_content::EpochParamContent,
+    tx_content_cbor::TxContentCbor,
 };
 
 #[derive(Debug, Clone)]
@@ -79,6 +80,10 @@ impl BlockfrostClient {
         pagination: Pagination,
     ) -> Result<Option<Vec<BlockContent>>> {
         self.api.blocks_next(hash, pagination).await.none_on_404()
+    }
+
+    pub async fn eras(&self) -> Result<Vec<NetworkErasInner>> {
+        Ok(self.api.network_eras().await?)
     }
 }
 

@@ -27,7 +27,7 @@ pub async fn submit_transaction(
     Json(req): Json<SubmitTransactionRequest>,
 ) -> ApiResult<Json<SubmitTransactionResponse>> {
     let transaction_bytes = hex::decode(&req.transaction)?;
-    let mut transaction = NewTx::decode_for_era(&transaction_bytes, blockchain.era)?;
+    let mut transaction = NewTx::decode_for_era(&transaction_bytes, blockchain.era().await?)?;
     signer
         .sign(req.address, &mut transaction)
         .await

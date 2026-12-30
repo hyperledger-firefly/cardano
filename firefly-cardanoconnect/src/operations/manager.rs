@@ -114,7 +114,7 @@ impl OperationsManager {
     }
 
     async fn submit_transaction(&self, address: &str, tx: &[u8]) -> ApiResult<String> {
-        let mut transaction = NewTx::decode_for_era(tx, self.blockchain.era)?;
+        let mut transaction = NewTx::decode_for_era(tx, self.blockchain.era().await?)?;
         self.signer
             .sign(address.to_string(), &mut transaction)
             .await?;

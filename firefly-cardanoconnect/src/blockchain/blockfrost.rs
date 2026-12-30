@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use chainsync::BlockfrostChainSync;
 use client::BlockfrostClient;
 use ledger::BlockfrostLedger;
@@ -29,6 +29,12 @@ impl Blockfrost {
             bytes
         };
         self.client.transactions_submit(transaction_data).await
+    }
+
+    pub async fn era(&self) -> Result<u16> {
+        let eras = self.client.eras().await?;
+        let era = eras.len().checked_sub(1).context("no eras found")?;
+        Ok(era as u16)
     }
 
     pub async fn open_chainsync(&self) -> Result<BlockfrostChainSync> {

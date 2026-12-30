@@ -13,8 +13,9 @@ use pallas_network::{
         localstate::{
             self,
             queries_v16::{
-                DatumOption, RationalNumber, TransactionInput, TransactionOutput, TxIns, Value,
-                get_current_pparams, get_utxo_by_address, get_utxo_by_txin,
+                DatumOption, HardForkQuery::GetCurrentEra, RationalNumber, TransactionInput,
+                TransactionOutput, TxIns, Value, get_current_pparams, get_utxo_by_address,
+                get_utxo_by_txin,
             },
         },
         localtxsubmission::primitives::{NativeScript, PseudoScript},
@@ -26,19 +27,19 @@ use crate::{blockchain::BaliusLedger, utils::LazyInit};
 
 pub struct NodeToClientLedger {
     client: LazyInit<NodeClient>,
-    era: u16,
 }
 
 impl NodeToClientLedger {
-    pub fn new(client: LazyInit<NodeClient>, era: u16) -> Self {
-        Self { client, era }
+    pub fn new(client: LazyInit<NodeClient>) -> Self {
+        Self { client }
     }
 
     async fn query_client(&mut self) -> Result<(&mut localstate::Client, u16)> {
         let client = self.client.get().await;
         let query = client.statequery();
         query.acquire(None).await?;
-        Ok((query, self.era))
+        let era = query.query(GetCurrentEra).await?;
+        Ok((query, era))
     }
 }
 

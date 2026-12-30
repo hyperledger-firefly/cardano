@@ -31,7 +31,6 @@ pub struct BlockchainConfig {
     pub network: Option<Network>,
     pub network_magic: Option<u64>,
     pub genesis_hash: Option<String>,
-    pub era: u16,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -82,7 +81,6 @@ enum ClientImpl {
 pub struct BlockchainClient {
     client: ClientImpl,
     genesis_hash: String,
-    pub era: u16,
 }
 
 impl BlockchainClient {
@@ -90,13 +88,8 @@ impl BlockchainClient {
         let blockchain = &config.connector.blockchain;
 
         let client = if let Some(socket) = &blockchain.socket {
-            let client = NodeToClient::new(
-                socket,
-                blockchain.magic(),
-                blockchain.era,
-                blockchain.genesis_values(),
-            )
-            .await;
+            let client =
+                NodeToClient::new(socket, blockchain.magic(), blockchain.genesis_values()).await;
             ClientImpl::NodeToClient(RwLock::new(client))
         } else if blockchain.blockfrost_key.is_some() || blockchain.blockfrost_base_url.is_some() {
             let key = blockchain
@@ -116,7 +109,6 @@ impl BlockchainClient {
         Ok(Self {
             client,
             genesis_hash: blockchain.genesis_hash().to_string(),
-            era: blockchain.era,
         })
     }
 
@@ -127,7 +119,6 @@ impl BlockchainClient {
         Self {
             client: ClientImpl::Mock(mock_chain),
             genesis_hash,
-            era: 0,
         }
     }
 
@@ -146,13 +137,24 @@ impl BlockchainClient {
         }
     }
 
+    pub async fn era(&self) -> Result<u16> {
+        match &self.client {
+            ClientImpl::Blockfrost(bf) => bf.era().await,
+            ClientImpl::Mock(_) => Ok(7),
+            ClientImpl::NodeToClient(n2c) => {
+                let mut client = n2c.write().await;
+                client.era().await
+            }
+        }
+    }
+
     pub async fn submit(&self, transaction: NewTx<'_>) -> Result<String> {
         match &self.client {
             ClientImpl::Blockfrost(bf) => bf.submit(transaction).await,
             ClientImpl::Mock(_) => bail!("mock transaction submission not implemented"),
             ClientImpl::NodeToClient(n2c) => {
                 let mut client = n2c.write().await;
-                client.submit(transaction, self.era).await
+                client.submit(transaction).await
             }
         }
     }

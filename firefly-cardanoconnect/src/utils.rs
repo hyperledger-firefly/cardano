@@ -84,6 +84,13 @@ impl<'b> NewTx<'b> {
             bail!("unsupported era {era}");
         }
     }
+
+    pub fn era(&self) -> u16 {
+        match self {
+            Self::Conway(_) => 6,
+            Self::Dijkstra(_) => 7,
+        }
+    }
 }
 
 impl<'b> minicbor::Encode<()> for NewTx<'b> {
