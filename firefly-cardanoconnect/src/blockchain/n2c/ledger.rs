@@ -13,9 +13,8 @@ use pallas_network::{
         localstate::{
             self,
             queries_v16::{
-                DatumOption, HardForkQuery::GetCurrentEra, RationalNumber, TransactionInput,
-                TransactionOutput, TxIns, Value, get_current_pparams, get_utxo_by_address,
-                get_utxo_by_txin,
+                DatumOption, RationalNumber, TransactionInput, TransactionOutput, TxIns, Value,
+                get_current_era, get_current_pparams, get_utxo_by_address, get_utxo_by_txin,
             },
         },
         localtxsubmission::primitives::{NativeScript, PseudoScript},
@@ -38,7 +37,7 @@ impl NodeToClientLedger {
         let client = self.client.get().await;
         let query = client.statequery();
         query.acquire(None).await?;
-        let era = query.query(GetCurrentEra).await?;
+        let era = get_current_era(query).await?;
         Ok((query, era))
     }
 }

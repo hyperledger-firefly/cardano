@@ -10,7 +10,7 @@ use pallas_crypto::hash::Hasher;
 use pallas_network::{
     facades::NodeClient,
     miniprotocols::{
-        localstate::queries_v16::HardForkQuery::GetCurrentEra,
+        localstate::queries_v16::get_current_era,
         localtxsubmission::{EraTx, Response},
     },
 };
@@ -56,8 +56,7 @@ impl NodeToClient {
         let client = self.get_client().await?;
         let query = client.statequery();
         query.acquire(None).await?;
-        let era = query
-            .query(GetCurrentEra)
+        let era = get_current_era(query)
             .await
             .context("could not query current era");
         query.send_release().await?;
