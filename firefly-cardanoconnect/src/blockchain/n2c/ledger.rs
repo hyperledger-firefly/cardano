@@ -14,31 +14,31 @@ use pallas_network::{
             self,
             queries_v16::{
                 DatumOption, RationalNumber, TransactionInput, TransactionOutput, TxIns, Value,
-                get_current_pparams, get_utxo_by_address, get_utxo_by_txin,
+                get_current_era, get_current_pparams, get_utxo_by_address, get_utxo_by_txin,
             },
         },
         localtxsubmission::primitives::{NativeScript, PseudoScript},
     },
 };
-use pallas_primitives::{KeepRaw, PositiveCoin, alonzo, conway};
+use pallas_primitives::{KeepRaw, PositiveCoin, alonzo, dijkstra};
 
 use crate::{blockchain::BaliusLedger, utils::LazyInit};
 
 pub struct NodeToClientLedger {
     client: LazyInit<NodeClient>,
-    era: u16,
 }
 
 impl NodeToClientLedger {
-    pub fn new(client: LazyInit<NodeClient>, era: u16) -> Self {
-        Self { client, era }
+    pub fn new(client: LazyInit<NodeClient>) -> Self {
+        Self { client }
     }
 
     async fn query_client(&mut self) -> Result<(&mut localstate::Client, u16)> {
         let client = self.client.get().await;
         let query = client.statequery();
         query.acquire(None).await?;
-        Ok((query, self.era))
+        let era = get_current_era(query).await?;
+        Ok((query, era))
     }
 }
 
@@ -259,16 +259,16 @@ impl BaliusLedger for NodeToClientLedger {
 
 fn encode_transaction_output(output: &TransactionOutput) -> Result<Vec<u8>> {
     let txo = match output {
-        TransactionOutput::Legacy(o) => conway::TransactionOutput::Legacy(
-            conway::LegacyTransactionOutput {
+        TransactionOutput::Legacy(o) => dijkstra::TransactionOutput::Legacy(
+            dijkstra::LegacyTransactionOutput {
                 address: o.address.clone(),
                 amount: map_alonzo_value(&o.amount),
                 datum_hash: o.datum_hash,
             }
             .into(),
         ),
-        TransactionOutput::Current(o) => conway::TransactionOutput::PostAlonzo(
-            conway::PostAlonzoTransactionOutput {
+        TransactionOutput::Current(o) => dijkstra::TransactionOutput::PostAlonzo(
+            dijkstra::PostAlonzoTransactionOutput {
                 address: o.address.clone(),
                 value: map_post_alonzo_value(&o.amount),
                 datum_option: o.inline_datum.as_ref().map(map_datum).transpose()?,
@@ -305,9 +305,9 @@ fn map_alonzo_value(v: &Value) -> alonzo::Value {
     }
 }
 
-fn map_post_alonzo_value(v: &Value) -> conway::Value {
+fn map_post_alonzo_value(v: &Value) -> dijkstra::Value {
     match v {
-        Value::Coin(coin) => conway::Value::Coin(coin.into()),
+        Value::Coin(coin) => dijkstra::Value::Coin(coin.into()),
         Value::Multiasset(coin, assets) => {
             let coin = coin.into();
             let assets: BTreeMap<_, _> = assets
@@ -328,21 +328,21 @@ fn map_post_alonzo_value(v: &Value) -> conway::Value {
                 })
                 .collect();
             if assets.is_empty() {
-                conway::Value::Coin(coin)
+                dijkstra::Value::Coin(coin)
             } else {
-                conway::Value::Multiasset(coin, assets)
+                dijkstra::Value::Multiasset(coin, assets)
             }
         }
     }
 }
 
-fn map_datum(d: &DatumOption) -> Result<KeepRaw<'static, conway::DatumOption<'_>>> {
+fn map_datum(d: &DatumOption) -> Result<KeepRaw<'static, dijkstra::DatumOption<'_>>> {
     let datum = match d {
-        DatumOption::Hash(hash) => conway::DatumOption::Hash(*hash),
+        DatumOption::Hash(hash) => dijkstra::DatumOption::Hash(*hash),
         DatumOption::Data(data) => {
             let bytes = minicbor::to_vec(&data.0)?;
-            let data: conway::PlutusData = minicbor::decode(&bytes)?;
-            conway::DatumOption::Data(CborWrap(data.into()))
+            let data: dijkstra::PlutusData = minicbor::decode(&bytes)?;
+            dijkstra::DatumOption::Data(CborWrap(data.into()))
         }
     };
     Ok(datum.into())
@@ -350,14 +350,15 @@ fn map_datum(d: &DatumOption) -> Result<KeepRaw<'static, conway::DatumOption<'_>
 
 fn map_script_ref(
     r: &CborWrap<PseudoScript<NativeScript>>,
-) -> Result<CborWrap<conway::ScriptRef<'_>>> {
+) -> Result<CborWrap<dijkstra::ScriptRef<'_>>> {
     let bytes = minicbor::to_vec(&r.0)?;
-    let script_ref: conway::ScriptRef = minicbor::decode(&bytes)?;
-    let static_script_ref: conway::ScriptRef<'static> = match script_ref {
-        conway::ScriptRef::NativeScript(s) => conway::ScriptRef::NativeScript(s.to_owned()),
-        conway::ScriptRef::PlutusV1Script(s) => conway::ScriptRef::PlutusV1Script(s),
-        conway::ScriptRef::PlutusV2Script(s) => conway::ScriptRef::PlutusV2Script(s),
-        conway::ScriptRef::PlutusV3Script(s) => conway::ScriptRef::PlutusV3Script(s),
+    let script_ref: dijkstra::ScriptRef = minicbor::decode(&bytes)?;
+    let static_script_ref: dijkstra::ScriptRef<'static> = match script_ref {
+        dijkstra::ScriptRef::NativeScript(s) => dijkstra::ScriptRef::NativeScript(s.to_owned()),
+        dijkstra::ScriptRef::PlutusV1Script(s) => dijkstra::ScriptRef::PlutusV1Script(s),
+        dijkstra::ScriptRef::PlutusV2Script(s) => dijkstra::ScriptRef::PlutusV2Script(s),
+        dijkstra::ScriptRef::PlutusV3Script(s) => dijkstra::ScriptRef::PlutusV3Script(s),
+        dijkstra::ScriptRef::PlutusV4Script(s) => dijkstra::ScriptRef::PlutusV4Script(s),
     };
     Ok(CborWrap(static_script_ref))
 }

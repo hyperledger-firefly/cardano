@@ -3,6 +3,7 @@ use std::{path::PathBuf, sync::Arc};
 use crate::{
     config::{CardanoConnectConfig, Secret},
     streams::{BlockInfo, BlockReference},
+    utils::NewTx,
 };
 use anyhow::{Result, bail};
 use async_trait::async_trait;
@@ -13,7 +14,6 @@ use balius_runtime::ledgers::{
 use blockfrost::Blockfrost;
 use mocks::MockChain;
 use n2c::NodeToClient;
-use pallas_primitives::conway::Tx;
 use pallas_traverse::wellknown::GenesisValues;
 use serde::Deserialize;
 use tokio::sync::{Mutex, RwLock};
@@ -31,7 +31,6 @@ pub struct BlockchainConfig {
     pub network: Option<Network>,
     pub network_magic: Option<u64>,
     pub genesis_hash: Option<String>,
-    pub era: u16,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -70,6 +69,28 @@ impl BlockchainConfig {
             Network::Mainnet => GenesisValues::mainnet(),
         }
     }
+    fn blockfrost_base_url(&self) -> &str {
+        if let Some(blockfrost_url) = &self.blockfrost_base_url {
+            return blockfrost_url;
+        }
+        if let Some(key) = &self.blockfrost_key {
+            // blockfrost keys start with a network, demeter keys do not
+            if key.0.starts_with("preprod") {
+                return ::blockfrost::CARDANO_PREPROD_URL;
+            }
+            if key.0.starts_with("preview") {
+                return ::blockfrost::CARDANO_PREVIEW_URL;
+            }
+            if key.0.starts_with("mainnet") {
+                return ::blockfrost::CARDANO_MAINNET_URL;
+            }
+        }
+        match self.network.unwrap_or(Network::Mainnet) {
+            Network::PreProd => "https://cardano-preprod.blockfrost-m1.dmtr.host",
+            Network::Preview => "https://cardano-preview.blockfrost-m1.dmtr.host",
+            Network::Mainnet => "https://cardano-mainnet.blockfrost-m1.dmtr.host",
+        }
+    }
 }
 
 #[allow(clippy::large_enum_variant)]
@@ -82,7 +103,6 @@ enum ClientImpl {
 pub struct BlockchainClient {
     client: ClientImpl,
     genesis_hash: String,
-    era: u16,
 }
 
 impl BlockchainClient {
@@ -90,13 +110,8 @@ impl BlockchainClient {
         let blockchain = &config.connector.blockchain;
 
         let client = if let Some(socket) = &blockchain.socket {
-            let client = NodeToClient::new(
-                socket,
-                blockchain.magic(),
-                blockchain.era,
-                blockchain.genesis_values(),
-            )
-            .await;
+            let client =
+                NodeToClient::new(socket, blockchain.magic(), blockchain.genesis_values()).await;
             ClientImpl::NodeToClient(RwLock::new(client))
         } else if blockchain.blockfrost_key.is_some() || blockchain.blockfrost_base_url.is_some() {
             let key = blockchain
@@ -106,7 +121,7 @@ impl BlockchainClient {
                 .unwrap_or_default();
             let client = Blockfrost::new(
                 &key,
-                &blockchain.blockfrost_base_url,
+                blockchain.blockfrost_base_url(),
                 blockchain.genesis_hash(),
             );
             ClientImpl::Blockfrost(client)
@@ -116,7 +131,6 @@ impl BlockchainClient {
         Ok(Self {
             client,
             genesis_hash: blockchain.genesis_hash().to_string(),
-            era: blockchain.era,
         })
     }
 
@@ -127,7 +141,6 @@ impl BlockchainClient {
         Self {
             client: ClientImpl::Mock(mock_chain),
             genesis_hash,
-            era: 0,
         }
     }
 
@@ -146,13 +159,24 @@ impl BlockchainClient {
         }
     }
 
-    pub async fn submit(&self, transaction: Tx<'_>) -> Result<String> {
+    pub async fn era(&self) -> Result<u16> {
+        match &self.client {
+            ClientImpl::Blockfrost(bf) => bf.era().await,
+            ClientImpl::Mock(_) => Ok(7),
+            ClientImpl::NodeToClient(n2c) => {
+                let mut client = n2c.write().await;
+                client.era().await
+            }
+        }
+    }
+
+    pub async fn submit(&self, transaction: NewTx<'_>) -> Result<String> {
         match &self.client {
             ClientImpl::Blockfrost(bf) => bf.submit(transaction).await,
             ClientImpl::Mock(_) => bail!("mock transaction submission not implemented"),
             ClientImpl::NodeToClient(n2c) => {
                 let mut client = n2c.write().await;
-                client.submit(transaction, self.era).await
+                client.submit(transaction).await
             }
         }
     }

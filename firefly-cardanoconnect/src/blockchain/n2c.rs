@@ -9,14 +9,16 @@ use ledger::NodeToClientLedger;
 use pallas_crypto::hash::Hasher;
 use pallas_network::{
     facades::NodeClient,
-    miniprotocols::localtxsubmission::{EraTx, Response},
+    miniprotocols::{
+        localstate::queries_v16::get_current_era,
+        localtxsubmission::{EraTx, Response},
+    },
 };
-use pallas_primitives::conway::Tx;
 use pallas_traverse::wellknown::GenesisValues;
 use tokio::time;
 use tracing::warn;
 
-use crate::utils::LazyInit;
+use crate::utils::{LazyInit, NewTx};
 
 mod chainsync;
 mod ledger;
@@ -24,18 +26,16 @@ mod ledger;
 pub struct NodeToClient {
     socket: PathBuf,
     magic: u64,
-    era: u16,
     genesis_values: GenesisValues,
     client: LazyInit<NodeClient>,
 }
 
 impl NodeToClient {
-    pub async fn new(socket: &Path, magic: u64, era: u16, genesis_values: GenesisValues) -> Self {
+    pub async fn new(socket: &Path, magic: u64, genesis_values: GenesisValues) -> Self {
         let client = Self::connect(socket, magic);
         let mut result = Self {
             socket: socket.to_path_buf(),
             magic,
-            era,
             genesis_values,
             client,
         };
@@ -52,9 +52,24 @@ impl NodeToClient {
         }
     }
 
-    pub async fn submit(&mut self, transaction: Tx<'_>, era: u16) -> Result<String> {
+    pub async fn era(&mut self) -> Result<u16> {
+        let client = self.get_client().await?;
+        let query = client.statequery();
+        query.acquire(None).await?;
+        let era = get_current_era(query)
+            .await
+            .context("could not query current era");
+        query.send_release().await?;
+        era
+    }
+
+    pub async fn submit(&mut self, transaction: NewTx<'_>) -> Result<String> {
+        let era = transaction.era();
         let txid = {
-            let txid_bytes = Hasher::<256>::hash_cbor(&transaction.transaction_body);
+            let txid_bytes = match &transaction {
+                NewTx::Conway(tx) => Hasher::<256>::hash_cbor(&tx.transaction_body),
+                NewTx::Dijkstra(tx) => Hasher::<256>::hash_cbor(&tx.transaction_body),
+            };
             hex::encode(txid_bytes)
         };
         let era_tx = {
@@ -85,7 +100,7 @@ impl NodeToClient {
     }
 
     pub fn ledger(&self) -> NodeToClientLedger {
-        NodeToClientLedger::new(Self::connect(&self.socket, self.magic), self.era)
+        NodeToClientLedger::new(Self::connect(&self.socket, self.magic))
     }
 
     async fn get_client(&mut self) -> Result<&mut NodeClient> {

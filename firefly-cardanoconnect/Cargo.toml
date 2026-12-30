@@ -12,8 +12,8 @@ aide = { version = "0.15", features = ["axum", "axum-json", "axum-query"] }
 anyhow = "1"
 async-trait = "0.1"
 axum = { version = "0.8", features = ["macros", "ws"] }
-balius-core = { git = "https://github.com/txpipe/balius", rev = "84b3cf7" }
-balius-runtime = { git = "https://github.com/txpipe/balius", rev = "84b3cf7" }
+balius-core = { git = "https://github.com/txpipe/balius", rev = "f924630" }
+balius-runtime = { git = "https://github.com/txpipe/balius", rev = "f924630" }
 blockfrost = { version = "1", default-features = false, features = ["rustls-tls"] }
 blockfrost-openapi = "0.1.69"
 clap = { version = "4", features = ["derive"] }
@@ -24,9 +24,9 @@ pallas-addresses = "1"
 pallas-codec = "1"
 pallas-crypto = "1"
 pallas-primitives = "1"
-pallas-network = "1"
+pallas-network = { version = "1", features = ["dijkstra"] }
 pallas-traverse = "1"
-pallas-utxorpc = "1"
+pallas-utxorpc = { version = "1", features = ["dijkstra"] }
 firefly-server = { path = "../firefly-server" }
 hex = "0.4"
 minicbor = "0.26"
@@ -44,4 +44,4 @@ tokio = { version = "1", features = ["full"] }
 tokio-rusqlite = { version = "0.10" }
 tracing = "0.1"
 ulid = "3"
-utxorpc-spec = "0.18"
+utxorpc-spec = "0.20.0-dev.1"

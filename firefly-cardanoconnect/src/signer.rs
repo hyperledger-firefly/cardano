@@ -1,11 +1,11 @@
-use crate::config::CardanoConnectConfig;
+use crate::{config::CardanoConnectConfig, utils::NewTx};
 use anyhow::{Result, anyhow};
 use firefly_server::{
     apitypes::{ApiResult, Context},
     http::HttpClient,
 };
 use minicbor::{Encode, Encoder};
-use pallas_primitives::conway::{Tx, WitnessSet};
+use pallas_primitives::{conway, dijkstra};
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
 
@@ -22,7 +22,7 @@ impl CardanoSigner {
         Ok(Self { client, sign_url })
     }
 
-    pub async fn sign(&self, address: String, transaction: &mut Tx<'_>) -> ApiResult<()> {
+    pub async fn sign(&self, address: String, transaction: &mut NewTx<'_>) -> ApiResult<()> {
         let req = {
             let mut encoder = Encoder::new(vec![]);
             transaction.encode(&mut encoder, &mut ())?;
@@ -37,12 +37,45 @@ impl CardanoSigner {
             .await
             .context("Could not sign transaction")?;
         let witness_set_bytes = hex::decode(res.transaction_witness_set)?;
-        let witness_set: WitnessSet = minicbor::decode(&witness_set_bytes)?;
-        self.update_witness_set(transaction, witness_set)?;
+        match transaction {
+            NewTx::Conway(tx) => {
+                let witness_set: conway::WitnessSet = minicbor::decode(&witness_set_bytes)?;
+                self.update_conway_witness_set(tx, witness_set)?;
+            }
+            NewTx::Dijkstra(tx) => {
+                let witness_set: dijkstra::WitnessSet = minicbor::decode(&witness_set_bytes)?;
+                self.update_dijkstra_witness_set(tx, witness_set)?;
+            }
+        }
         Ok(())
     }
 
-    fn update_witness_set(&self, transaction: &mut Tx, witness_set: WitnessSet) -> Result<()> {
+    fn update_conway_witness_set(
+        &self,
+        transaction: &mut conway::Tx,
+        witness_set: conway::WitnessSet,
+    ) -> Result<()> {
+        let mut all_witnesses = vec![];
+        if let Some(old_witnesses) = &transaction.transaction_witness_set.vkeywitness {
+            all_witnesses.extend(old_witnesses.iter().cloned());
+        }
+        if let Some(new_witnesses) = witness_set.vkeywitness {
+            all_witnesses.extend(new_witnesses.iter().cloned());
+        }
+
+        let vkeywitnesses = all_witnesses
+            .try_into()
+            .map_err(|_| anyhow!("No vkeywitnesses found"))?;
+        transaction.transaction_witness_set.vkeywitness = Some(vkeywitnesses);
+
+        Ok(())
+    }
+
+    fn update_dijkstra_witness_set(
+        &self,
+        transaction: &mut dijkstra::Tx,
+        witness_set: dijkstra::WitnessSet,
+    ) -> Result<()> {
         let mut all_witnesses = vec![];
         if let Some(old_witnesses) = &transaction.transaction_witness_set.vkeywitness {
             all_witnesses.extend(old_witnesses.iter().cloned());
